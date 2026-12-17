@@ -58,7 +58,14 @@ Under [b]Advanced[/b], you can turn off air currents to fly straight, hide the h
 
 [b]Kiln[/b] — Import the ZIP with Add Mod. Keep Greeneye and Air Time enabled. The optional settings companion adds Kiln controls and hero landing effects. Enemy knockback requires the companion on the host.
 
-[b]Standalone[/b] — With the game closed, copy dbgcore.dll and the greeneye folder beside enshrouded.exe. For Linux and Steam Deck, see LINUX.txt in the ZIP.
+[b]Windows (standalone)[/b] — With the game closed, copy dbgcore.dll and the greeneye folder beside enshrouded.exe.
+
+[b]Linux and Steam Deck (Proton, standalone)[/b]
+With the game closed, copy the greeneye folder beside enshrouded.exe. Rename the ZIP's dbgcore.dll to dinput8.dll and put it there too. If you already have a dinput8.dll, keep it and follow step 3 in LINUX.txt first.
+
+In Steam, open Enshrouded > Properties > General and paste this into Launch Options:
+[code]WINEDLLOVERRIDES="dinput8=n,b" %command%[/code]
+If you already use launch options, see LINUX.txt in the ZIP for how to combine them.
 
 Tested locally. A host’s speed boost can affect guests. If your wing disappears, check your equipment and reopen the glider when you have room to do so.
 
