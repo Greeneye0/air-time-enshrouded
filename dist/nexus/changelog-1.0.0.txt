@@ -1,0 +1,1 @@
+First public release. Adds repeatable double jumps and Updraft, adjustable gliding, aerial maneuvers, guided dives and three landing styles. Includes 19 settings in five groups in Kiln.

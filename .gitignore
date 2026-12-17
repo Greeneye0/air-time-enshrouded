@@ -1,0 +1,7 @@
+build/
+bin/
+dist/
+media/
+__pycache__/
+settings.png
+RESEARCH.md

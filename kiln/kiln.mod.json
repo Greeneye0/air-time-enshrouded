@@ -1,0 +1,14 @@
+{
+  "id": "air-time-controls",
+  "name": "Air Time - Optional Kiln Settings",
+  "author": "GreeneyeDS",
+  "side": "client",
+  "apiVersion": "0.2",
+  "version": "1.0.0",
+  "entryAssembly": "AirTimeControls.dll",
+  "description": "Adjust gliding, jumps, landings and controls. Adds hero landing effects when enabled.",
+  "settingsFor": {
+    "engine": "greeneye",
+    "id": "air-time"
+  }
+}
