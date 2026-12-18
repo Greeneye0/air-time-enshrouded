@@ -4,7 +4,7 @@
   "author": "GreeneyeDS",
   "side": "client",
   "apiVersion": "0.2",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "entryAssembly": "AirTimeControls.dll",
   "description": "Adds Air Time's settings and keys to Kiln. The mod also works without this, except for the hero landing effects. Adjust gliding, jumps, landings and controls.",
   "dependencies": { "kiln": ">=0.2.0-dev.33.7" },
