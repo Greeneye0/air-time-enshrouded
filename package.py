@@ -14,7 +14,10 @@ for edition,folder,prefix,names in [
     ('',managed,'kiln/mods/air-time-controls/',('AirTimeControls.dll','kiln.mod.json'))]:
     for name in names:
         files[prefix+name]=folder/name
+    if folder==managed:
+        for image in sorted((managed/'previews').glob('*.png')):files[prefix+'previews/'+image.name]=image
     files[prefix+'mod-icon.png']=root/'kiln/mod-icon.png'
+    if folder==native:files[prefix+'launcher-icon.png']=root/'greeneye-icon.png'
     path=root/'build'/('Standalone' if edition else 'Kiln')/f'Air-Time-{version}.zip'
     path.parent.mkdir(parents=True,exist_ok=True)
     with ZipFile(path,'w',ZIP_DEFLATED) as z:

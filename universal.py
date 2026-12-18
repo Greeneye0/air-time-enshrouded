@@ -59,7 +59,7 @@ For standalone removal, delete only hdworld.pak and hdzones.bin from that folder
             mod = json.loads(b.read(manifest))
             if mod['version']!=version: raise ValueError('Native version mismatch')
             mid = mod['id']
-            if control.get('settingsFor') != {'engine':'greeneye','id':mid} or not control['name'].endswith(' - Optional Kiln Settings'):
+            if control.get('settingsFor') != {'engine':'greeneye','id':mid} or not control['name'].endswith(' Settings') or len(control['name'])>30:
                 raise ValueError(f'Incorrect settings companion for {mid}')
             guide=f"""Choose one installation method. This ZIP includes the mod and its Kiln settings.
 

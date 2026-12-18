@@ -8,13 +8,15 @@ namespace AirTimeControls;
 public sealed class JumpAndUpdraftOptions
 {
     [Comment("Tap Jump again in midair to keep climbing. You can use Double Jump without learning the skill or spending points.")]
+    [PreviewImage("previews/double-jumps.png",384,216,24,8)]
     public bool UnlimitedDoubleJumps { get; set; } = true;
     [Comment("When Jump and Glide share a button, tap to jump or hold to glide. A shorter delay opens the glider sooner. Requires Unlimited double jumps.")]
     [Range(100,1000,10,Unit="ms")]
     public int HoldToGlide {get; set;} = 250;
     [Comment("With the Updraft skill and a glider equipped, press Updraft again after one second to climb or pull out of a dive.")]
+    [PreviewImage("previews/updraft.png",384,216,24,8)]
     public bool UnlimitedUpdrafts { get; set; } = true;
-    [Comment("Choose how high each Updraft lifts you. Start at 1× for normal lift and increase gradually near cliffs and low ceilings.")]
+    [Comment("Choose how high each Updraft lifts you. Start at 1Ã— for normal lift and increase gradually near cliffs and low ceilings.")]
     [Range(1,50,1,Unit="x")]
     public double UpdraftPower { get; set; } = 1;
 }
@@ -42,11 +44,14 @@ public sealed class FlightOptions
 public sealed class LandingsOptions
 {
     [Comment("Sprint into a landing or finish a guided dive to strike a hero pose. Move to stand up. Turn this off to let Stop on landing choose between a stop and a roll.")]
+    [PreviewImage("previews/hero-landing.png",320,180,24,8)]
     public bool HeroLanding {get; set;} = true;
     [Comment("Catch your balance and stop upright. Turn this off to allow a roll. To stop after sprinting or a guided dive, turn Hero landing off.")]
+    [PreviewImage("previews/stop-landing.png",384,216,21,8)]
     public bool StopOnLanding {get; set;} = true;
     [Comment("When hosting, choose how far a hero landing pushes nearby enemies. 0 stuns without pushing. 5 gives the strongest push.")]
     [Range(0,5,1)]
+    [PreviewImage("previews/knockback.png",384,216,24,8)]
     public int DiveKnockback {get; set;} = 5;
     [Comment("Prevent damage from hard landings, even if you close the glider before reaching the ground.")]
     public bool NoFallDamage { get; set; }
@@ -56,7 +61,7 @@ public sealed class DisplayAndSoundOptions
 {
     [Comment("Hide the hotbar and lower the flight prompts while gliding. The hotbar returns when you land or close the glider.")]
     public bool HideHotbarWhileGliding {get; set;}
-    [Comment("Hear your character react to repeated loops and corkscrews. Turning this off also disables the visual prank.")]
+    [Comment("Hear your character react to repeated loops and corkscrews.")]
     public bool VoiceLines { get; set; } = true;
 }
 

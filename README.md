@@ -1,4 +1,4 @@
-# Air Time 1.0.0
+# Air Time 1.0.1
 
 Unlimited gliding and double jumps, tighter turns, aerial tricks and a choice of landings for Enshrouded. [Download Air Time](https://github.com/Greeneye0/air-time-enshrouded/releases/latest).
 
