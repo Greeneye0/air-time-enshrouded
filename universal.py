@@ -59,7 +59,7 @@ For standalone removal, delete only hdworld.pak and hdzones.bin from that folder
             mod = json.loads(b.read(manifest))
             if mod['version']!=version: raise ValueError('Native version mismatch')
             mid = mod['id']
-            if control.get('settingsFor') != {'engine':'greeneye','id':mid} or not control['name'].endswith(' Settings') or len(control['name'])>30:
+            if control.get('settingsFor') != {'engine':'greeneye','id':mid} or not 1 <= len(control['name'].strip()) <= 30 or control['name'].endswith(' Settings'):
                 raise ValueError(f'Incorrect settings companion for {mid}')
             guide=f"""Choose one installation method. This ZIP includes the mod and its Kiln settings.
 
@@ -67,7 +67,7 @@ KILN
 1. Close the game. In Kiln, select your profile and choose Add Mod.
 2. Select this ZIP without extracting it. This is the only download you need.
 3. Keep the Greeneye entry enabled. It runs the mod.
-   Enable "{control['name']}" for in-game Kiln controls.
+   Enable the Kiln companion for "{control['name']}" to use in-game Kiln controls.
    For the original controls, turn off only that settings entry.
 4. Launch through Kiln. {'Open the main menu' if mid=='continue' else 'Enter a world'} and check Settings in the Kiln menu.
 
