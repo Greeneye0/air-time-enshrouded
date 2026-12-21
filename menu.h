@@ -528,9 +528,9 @@ Repeat repeatUp, repeatDown, repeatLeft, repeatRight;
 bool toggleWas = false, openWas = false, closeWas = false, acceptWas = false;
 int row=0,dragging=-1;
 bool padShown=false,mouseWas=false;
-constexpr int BrakeRow=Settings::switches+2, KnockbackRow=BrakeRow+1, SinkRow=KnockbackRow+1, HoldRow=SinkRow+1, HeightRow=HoldRow+1, RowCount=HeightRow+1;
+constexpr int BrakeRow=Settings::switches+2, KnockbackRow=BrakeRow+1, SinkRow=KnockbackRow+1, HoldRow=SinkRow+1, HeightRow=HoldRow+1, LimitRow=HeightRow+1, RowCount=LimitRow+1;
 constexpr int ResourceRow=3,Advanced=RowCount,Divider=7;
-constexpr int order[]={0,1,2,3,4,Settings::switches,Settings::switches+1,Advanced,SinkRow,9,10,HeightRow,11,BrakeRow,7,HoldRow,5,6,KnockbackRow,8};
+constexpr int order[]={0,1,2,3,4,Settings::switches,Settings::switches+1,Advanced,LimitRow,SinkRow,9,10,HeightRow,11,12,BrakeRow,7,HoldRow,5,6,KnockbackRow,8};
 static_assert(std::size(order)==RowCount+1);
 bool expanded=false;
 int VisibleRows(){return expanded?RowCount+1:Divider+1;}
@@ -549,11 +549,12 @@ std::string AdvancedLabel(){return std::string(expanded?"-  ":"+  ")+names[16];}
 int inspecting=0;
 const char* ResourceScope(const Settings& s){return names[s.flags[1]?14:15].c_str();}
 bool Same(const Settings& a,const Settings& b){return a==b;}
-int& Slider(Settings& s,int i){return i==HeightRow?s.heightHalfSeconds:i==HoldRow?s.holdMs:i==SinkRow?s.sink:i==KnockbackRow?s.knockback:i==BrakeRow?s.brake:i==Settings::switches?s.speed:s.power;}
-int Minimum(int i){return i==HeightRow?5:i==HoldRow?100:i>=BrakeRow?0:10;}
-int Maximum(int i){return i==HeightRow?60:i==HoldRow?1000:i==SinkRow?200:i==KnockbackRow?5:i==Settings::switches+1?500:100;}
+int& Slider(Settings& s,int i){return i==LimitRow?s.updraftLimit:i==HeightRow?s.heightHalfSeconds:i==HoldRow?s.holdMs:i==SinkRow?s.sink:i==KnockbackRow?s.knockback:i==BrakeRow?s.brake:i==Settings::switches?s.speed:s.power;}
+int Minimum(int i){return i==LimitRow?1:i==HeightRow?5:i==HoldRow?100:i>=BrakeRow?0:10;}
+int Maximum(int i){return i==LimitRow?15:i==HeightRow?60:i==HoldRow?1000:i==SinkRow?200:i==KnockbackRow?5:i==Settings::switches+1?500:100;}
 void SliderLabel(char (&label)[16],int i,int value){
-    if(i==HeightRow)sprintf_s(label,"%g s",value*.5);
+    if(i==LimitRow)sprintf_s(label,"%d",value);
+    else if(i==HeightRow)sprintf_s(label,"%g s",value*.5);
     else if(i==HoldRow)sprintf_s(label,"%d ms",value);
     else if(i==KnockbackRow)sprintf_s(label,"%d/5",value);
     else if(i==BrakeRow || i==SinkRow)sprintf_s(label,"%d%%",value);
@@ -822,6 +823,9 @@ void Frame() {
         bool dirty=false;
 
         for(int i=0;i<4;++i) dirty |= controls.Field(i+1,current[i]);
+        // Slots 27..31 overlap the controller defaults on the request side.
+        dirty |= controls.Field(70,current.updraftLimit,1,15);
+        dirty |= controls.Field(71,current[12]);
         dirty |= controls.Field(7,current.power,10,500);
         current.power=WholePower(current.power);
         dirty |= controls.Field(8,current[5]);

@@ -21,7 +21,7 @@ For a burst of speed, turn up [b]Sprint glide speed[/b] and hold [b]Shift[/b]. L
 
 [size=4][b]See Embervale from above[/b][/size]
 
-Once you’ve learned Updraft, turn on [b]Unlimited updrafts[/b] and use it as many times as you like in a single glide. Tap Space, give it a second, then tap again to keep climbing.
+Once you’ve learned Updraft, turn on [b]Unlimited updrafts[/b] and use it as many times as you like in a single glide. Tap Space, give it a second, then tap again to keep climbing. Prefer a limit? Switch off Unlimited updrafts and choose 1–15 per glide in Advanced.
 
 Turn up [b]Updraft power[/b] for a bigger lift. At 10×, you can leave the treetops behind in a couple of bursts and pick out your next landing spot from above the clouds.
 
@@ -34,6 +34,8 @@ Click the [b]middle mouse button[/b] for a loop. Steer left or right as you clic
 [center][img]https://raw.githubusercontent.com/Greeneye0/air-time-enshrouded/main/dist/nexus/images/corkscrew.gif[/img][/center]
 
 [size=4][b]Pick your landing spot[/b][/size]
+
+You can hide the blue landing circle in Advanced and still target a landing.
 
 Look down while gliding. When the circle is over the spot you want, hold [b]left click[/b] to lock it in.
 
@@ -69,7 +71,9 @@ In Steam, open Enshrouded > Properties > General and paste this into Launch Opti
 [code]WINEDLLOVERRIDES="dinput8=n,b" %command%[/code]
 If you already use launch options, see LINUX.txt in the ZIP for how to combine them.
 
-Tested locally. A host’s speed boost can affect guests. If your wing disappears, check your equipment and reopen the glider when you have room to do so.
+[b]Multiplayer[/b] — Everyone installs the main file, including a player host. For a dedicated Windows server, the admin also needs the matching experimental server ZIP. Stop the server, copy its dbgcore.dll and greeneye folder beside enshrouded_server.exe, then start it once. Stop it to edit greeneye/air-time/air-time.ini and restart. Match flight settings on each PC. [url=https://github.com/Greeneye0/air-time-enshrouded/blob/main/SERVER.md]Server setup and examples[/url]
+
+Tested with one guest. A stock server can override Updrafts, level flight and fall protection. If your wing disappears, check your equipment and reopen the glider when you have room to do so.
 
 [center][url=https://github.com/Greeneye0/air-time-enshrouded#readme]Full guide and controller bindings[/url][/center]
 

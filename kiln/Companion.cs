@@ -13,9 +13,12 @@ public sealed class JumpAndUpdraftOptions
     [Comment("When Jump and Glide share a button, tap to jump or hold to glide. A shorter delay opens the glider sooner. Requires Unlimited double jumps.")]
     [Range(100,1000,10,Unit="ms")]
     public int HoldToGlide {get; set;} = 250;
-    [Comment("With the Updraft skill and a glider equipped, press Updraft again after one second to climb or pull out of a dive.")]
+    [Comment("With the skill and a glider, use Updraft every second. Turn this off to use the Updraft Limit.")]
     [PreviewImage("previews/updraft.png",384,216,24,8)]
     public bool UnlimitedUpdrafts { get; set; } = true;
+    [Comment("Turn off Unlimited Updrafts to use this limit. Each glide starts with a fresh supply. Guided climbs count too.")]
+    [Range(1,15,1)]
+    public int UpdraftLimit { get; set; } = 1;
     [Comment("Choose how high each Updraft lifts you. Start at 1× for normal lift and increase gradually near cliffs and low ceilings.")]
     [Range(1,50,1,Unit="x")]
     public double UpdraftPower { get; set; } = 1;
@@ -59,6 +62,8 @@ public sealed class LandingsOptions
 
 public sealed class DisplayAndSoundOptions
 {
+    [Comment("Show the blue target on the ground while gliding. You can still aim and land with it hidden.")]
+    public bool LandingCircle {get; set;} = true;
     [Comment("Hide the hotbar and lower the flight prompts while gliding. The hotbar returns when you land or close the glider.")]
     public bool HideHotbarWhileGliding {get; set;}
     [Comment("Hear your character react to repeated loops and corkscrews.")]
@@ -92,6 +97,8 @@ public sealed partial class Companion : Mod
         new(4,s=>s.UnlimitedStaminaAndMana?1:0,(s,v)=>s.UnlimitedStaminaAndMana=v!=0,0,1),
         new(5,s=>(int)Math.Round(s.Flight.SprintGlideSpeed*10),(s,v)=>s.Flight.SprintGlideSpeed=v/10.0,10,100),
         new(6,s=>s.Landings.NoFallDamage?1:0,(s,v)=>s.Landings.NoFallDamage=v!=0,0,1),
+        new(70,s=>s.JumpAndUpdraft.UpdraftLimit,(s,v)=>s.JumpAndUpdraft.UpdraftLimit=v,1,15),
+        new(71,s=>s.DisplayAndSound.LandingCircle?1:0,(s,v)=>s.DisplayAndSound.LandingCircle=v!=0,0,1),
         new(7,s=>(int)Math.Round(s.JumpAndUpdraft.UpdraftPower,MidpointRounding.AwayFromZero)*10,(s,v)=>s.JumpAndUpdraft.UpdraftPower=v/10.0,10,500),
         new(8,s=>s.Landings.HeroLanding?1:0,(s,v)=>s.Landings.HeroLanding=v!=0,0,1),
         new(12,s=>s.Landings.StopOnLanding?1:0,(s,v)=>s.Landings.StopOnLanding=v!=0,0,1),

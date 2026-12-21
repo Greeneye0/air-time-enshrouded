@@ -1,7 +1,7 @@
 // Shared with the Kiln translation table. Keys index settings, not screen rows.
-const std::string& SettingName(int i){return names[i==HeightRow?59:i==9?44:i==10?53:i==11?57:i==HoldRow?42:i>11?i-3:i];}
+const std::string& SettingName(int i){return names[i==LimitRow?63:i==12?65:i==HeightRow?59:i==9?44:i==10?53:i==11?57:i==HoldRow?42:i>12?i-4:i];}
 int HelpIndex(int i,const Settings& s){
-    constexpr int ids[]={29,30,31,14,32,38,39,37,41,45,54,58,33,34,36,40,35,43,60};
+    constexpr int ids[]={29,30,31,14,32,38,39,37,41,45,54,58,66,33,34,36,40,35,43,60,64};
     static_assert(std::size(ids)==RowCount);
     if(i==5 && !s.flags[5])return s.flags[6]?61:62;
     return i==ResourceRow && !s.flags[1]?15:ids[i];
@@ -88,7 +88,7 @@ uint32_t PreviewTexture(int i,ULONGLONG elapsed){
 int PreviewIndex(int i,const Settings& s){
     if(i==5 && s.flags[5])return 5;
     if(i==5 || i==6)return s.flags[6]?6:19;
-    return i;
+    return i==12 || i==LimitRow?0:i>12?i-1:i;
 }
 void Details(float left,float top,float width,float height,uint8_t* bundle,Settings& s){
     int i=inspecting;

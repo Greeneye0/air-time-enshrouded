@@ -219,7 +219,10 @@ int main(){
         guide::view=v;latest=b;wingStamp=now;
         Preview(&ctx);
         assert(preview.stamp && preview.p.z==100);
-        shown=preview;
+        assert(CircleTarget(preview,true).stamp==preview.stamp);
+        assert(!CircleTarget(preview,false).stamp && shown.stamp==preview.stamp);
+        assert(!CircleTarget({},false).stamp && !shown.stamp);
+        assert(!CircleTarget(preview,false).stamp); // pin the hidden target below
         now=CameraMillis();
         auto hit=shown;
         assert(MiningParams{}.radius==8 && MiningParams{}.present==1);
@@ -605,6 +608,9 @@ int main(){
         m[89]=2;gestures[0]={};jumpSkill=nullptr;options=oldOptions;localEntity=oldEntity;
     }
     uint64_t inputs[184]{};
+    air_layout::R.digitalInput=0x3b8;
+    air_layout::R.sprintMask=1ull<<54;
+    inputs[0x3b0/8]=1ull<<53; // Old offset and bit must never trigger Sprint.
     float vel[]={2,3,-5};
     row[0x68/8]=row;
     terminal=[](void*){return 20.f;};
@@ -709,13 +715,13 @@ int main(){
             assert(std::abs(vx-vel[0])<.001f);
         }
         assert(std::abs(vel[0]-16)<.001f && vel[1]==2);
-        inputs[0x3b0/8]=1ull<<53;
+        inputs[0x3b8/8]=1ull<<54;
         Glide(row,nullptr);
         assert(std::abs(vel[0]-160)<.001f);
         stick(0);menu::brakeHeld=false;brakePercent=50;
         for(int j=0;j<30;j++){clockNs+=16666667;Glide(row,nullptr);}
         assert(std::abs(vel[0]-160)<.01f);
-        inputs[0x3b0/8]=0;
+        inputs[0x3b8/8]=0;
         Glide(row,nullptr);
         assert(std::abs(vel[0]-16)<.001f);
         brakePercent=100;menu::brakeHeld=true;
@@ -745,11 +751,11 @@ int main(){
             stick(1);Glide(row,nullptr);assert(std::abs(vel[1]+4)<.0001f);
             stick(0);
         }
-        sinkPercent=0;vel[1]=-4;inputs[0x3b0/8]=1ull<<53;
+        sinkPercent=0;vel[1]=-4;inputs[0x3b8/8]=1ull<<54;
         Glide(row,nullptr);assert(std::abs(vel[1]-gravityStep)<.0001f);
         stick(-1);Glide(row,nullptr);assert(std::abs(vel[1]-gravityStep)<.0001f);
         stick(0);
-        sinkPercent=100;inputs[0x3b0/8]=0;Glide(row,nullptr);assert(std::abs(vel[1]+4)<.0001f);
+        sinkPercent=100;inputs[0x3b8/8]=0;Glide(row,nullptr);assert(std::abs(vel[1]+4)<.0001f);
         vel[1]=3;
         assert(SinkCorrection(-5,.5f,0)==0 && SinkCorrection(2,0,200)==0);
         localEntity=0;ownerOf=nullptr;row[0]=nullptr;
@@ -757,7 +763,7 @@ int main(){
     }
     Settings replay;
     replay.speed=49;options=replay.Pack();
-    inputs[0x3b0/8]=1ull<<53;
+    inputs[0x3b8/8]=1ull<<54;
     vel[0]=18.7f*4.9f;vel[2]=0;
     ++m[160];
     for(int n=0;n<200;n++){
@@ -766,26 +772,26 @@ int main(){
         assert(std::abs(vel[0]-18.7f*4.9f)<.01f);
     }
     ++m[160];options=s.Pack();vel[0]=2;vel[2]=-5;
-    inputs[0x3b0/8]=1ull<<53;
+    inputs[0x3b8/8]=1ull<<54;
     for(int i=0;i<1000;++i)Glide(row,nullptr);
     assert(vel[0]==20 && vel[1]==3 && vel[2]==-50);
-    inputs[0x3b0/8]=0;
+    inputs[0x3b8/8]=0;
     Glide(row,nullptr);
     assert(vel[0]==2 && vel[1]==3 && vel[2]==-5);
     vel[1]=-8;
-    inputs[0x3b0/8]=1ull<<53;
+    inputs[0x3b8/8]=1ull<<54;
     for(int i=0;i<1000;++i)Glide(row,nullptr);
     assert(vel[1]==-80 && GlideCap(row)==200 && GlideCap(m)==20);
     actorState=[](void*,uint8_t){return false;};
     assert(GlideCap(row)==20);
     actorState=[](void*,uint8_t bit){return bit==37;};
-    inputs[0x3b0/8]=0;
+    inputs[0x3b8/8]=0;
     Glide(row,nullptr);
     assert(vel[1]==-8 && GlideCap(row)==20);
     // Replay observed full dive, starting from a sprint cruise, then pull out.
     auto wing=glide;
     vel[0]=18;vel[2]=0;
-    inputs[0x3b0/8]=1ull<<53;
+    inputs[0x3b8/8]=1ull<<54;
     Glide(row,nullptr);
     glide=[](void** r,void*){
         auto v=static_cast<float*>(r[0x158/8]);
@@ -795,7 +801,7 @@ int main(){
         Glide(row,nullptr);
         assert(vel[0]==0 && vel[2]==0 && std::abs(vel[1]+191.8f)<.01f);
     }
-    inputs[0x3b0/8]=0;
+    inputs[0x3b8/8]=0;
     Glide(row,nullptr);
     assert(vel[0]==0 && vel[2]==0 && vel[1]==-19.18f);
     glide=[](void** r,void*){
@@ -943,6 +949,14 @@ int main(){
         localEntity=2;consumer[1]=0;Route(row);
         consumer[1]=1ull<<32;Route(row);
         assert(!route.recover && !CanUpdraft(nullptr,9));
+        // A guest identified by the action iterator supplies its own Jump
+        // even if the native selector was spent before the host saw it.
+        consumer[1]=0;Route(row,1);
+        consumer[1]=1ull<<32;Route(row,1);
+        assert(route.recover && CanUpdraft(nullptr,9));
+        StartUpdraft(nullptr,nullptr,nullptr,0,10,32,nullptr);
+        assert(triggered==updraftSequence && kind==externalOverride);
+        Route(row,1);assert(!route.recover && !CanUpdraft(nullptr,9));
         ownerOf=nullptr;localEntity=0;
         gestures=savedGestures;route=savedRoute;
     }
@@ -961,8 +975,30 @@ int main(){
         m[248]=64;Update(row);
         assert(!route.repeat && m[248]==0 && Lift(m,clock+500000000)==0);
     }
+    {
+        auto prior=gestures;auto priorRoute=route;auto priorClock=clock;
+        Settings limited=s;limited[2]=false;limited.updraftLimit=3;
+        options=limited.Pack();
+        assert(UpdraftLimit(options)==3);
+        m[89]=0;Update(row);m[89]=4;consumer[1]=0;
+        for(int i=1;i<=3;i++){
+            clock+=1200000000LL;
+            m[248]=64;Update(row);
+            assert(route.accepted && route.exhausted==(i==3));
+            assert(m[248]==(i==3?64:0));
+        }
+        clock+=1500000000LL;consumer[1]=1ull<<32;Update(row);
+        assert(!route.accepted && !route.repeat && route.exhausted && !CanUpdraft(nullptr,9));
+        assert(Lift(m,clock)==0);
+        limited.updraftLimit=4;options=limited.Pack();Update(row);
+        assert(!route.accepted && !route.exhausted && m[248]==0);
+        m[248]=64;Update(row);assert(route.exhausted);
+        m[89]=2;consumer[1]=0;Update(row);m[89]=4;m[248]=64;Update(row);
+        assert(route.accepted && !route.exhausted && m[248]==0);
+        gestures=prior;route=priorRoute;clock=priorClock;options=s.Pack();
+    }
     s.power=20;options=s.Pack();
-    inputs[0x3b0/8]=1ull<<53;
+    inputs[0x3b8/8]=1ull<<54;
     clock+=500000000;
     Glide(row,nullptr);
     assert(vel[1]==12 && vel[0]==20 && GlideCap(row)==20);
@@ -1085,7 +1121,7 @@ int main(){
     };
     for(int i=1;i<=49;i++){
         clock+=10000000;
-        inputs[0x3b0/8]=(i<25)?0:1ull<<53;
+        inputs[0x3b8/8]=(i<25)?0:1ull<<54;
         Glide(row,nullptr);
         assert(vel[0]==(i<25?2:20) && vel[2]==(i<25?-5:-50));
         assert(vel[1]>0);
@@ -1103,11 +1139,62 @@ int main(){
     assert(route.repeat && Lift(m,clock+500000000)==0);
     m[89]=0;Route(row);
     assert(Lift(m,clock+500000000)==0);
+    {
+        // Interleave the host and a joined player with independent input,
+        // ability state and wing velocity, as on a listen server.
+        auto previousGestures=gestures;auto previousRoute=route;
+        auto previousGlide=glide;auto previousClock=clock;
+        auto previousSink=sinkPercent.load();
+        auto previousOptions=options.load();
+        Settings multi;multi.speed=20;multi.power=20;
+        options=multi.Pack();sinkPercent=0;
+        static void* hostSystem;
+        int64_t hostClock=clock;hostSystem=&hostClock;
+        ownerOf=[](void* sys,uint32_t* id){*id=sys==hostSystem?1:2;return id;};
+        localEntity=1;menu::boostHeld=true;menu::brakeHeld=true;
+        glide=[](void**,void*){};
+        uint8_t guest[456]{};guest[89]=4;
+        uint64_t commands[128]{},buttons[3]{};
+        float velocity[]={16,-4,0};
+        void* peer[200]{};peer[0]=&clock;peer[0x68/8]=guest;
+        peer[0xf8/8]=peer[0x238/8]=guest;peer[0x50/8]=commands;
+        peer[0x158/8]=velocity;peer[0x2f8/8]=buttons;
+        uint8_t hostMotion[456]{};hostMotion[89]=4;
+        uint64_t hostCommands[128]{},hostButtons[3]{};
+        float hostV[]={16,-4,0};
+        void* host[200]{};host[0]=hostSystem;host[0x68/8]=hostMotion;
+        host[0xf8/8]=host[0x238/8]=hostMotion;host[0x50/8]=hostCommands;
+        host[0x158/8]=hostV;host[0x2f8/8]=hostButtons;
+        Route(host,1);Route(peer,2);
+        assert(GuestWing(2,guest) && !GuestWing(1,guest));
+        for(int i=0;i<120;++i){
+            clock+=16666667;hostClock=clock;
+            Glide(host,nullptr);Glide(peer,nullptr);
+            assert(hostV[0]==32);
+            assert(velocity[0]==16 && std::abs(velocity[1]-25.f/60.f)<.0001f);
+        }
+        menu::boostHeld=false;commands[0x3b8/8]=1ull<<54;
+        Glide(host,nullptr);Glide(peer,nullptr);
+        assert(velocity[0]==32 && hostV[0]==16);
+        commands[0x3b8/8]=0;Glide(peer,nullptr);assert(velocity[0]==16);
+        guest[248]=64;Update(peer,2);
+        assert(route.accepted && !guest[248]);
+        clock+=500000000;velocity[1]=-10;
+        Glide(peer,nullptr);assert(velocity[1]==12);
+        clock+=700000000;buttons[1]=1ull<<32;Route(peer,2);
+        assert(route.repeat && CanUpdraft(nullptr,9));
+        guest[89]=0;Route(peer,2);EndGlide(peer);
+        assert(!GuestWing(2,guest));
+        hostMotion[89]=0;Route(host,1);EndGlide(host);
+        menu::brakeHeld=false;localEntity=0;ownerOf=nullptr;
+        gestures=previousGestures;route=previousRoute;clock=previousClock;
+        glide=previousGlide;options=previousOptions;sinkPercent=previousSink;
+    }
     // Native Updraft with default power has no added lift. Hold the
     // physical boost key while the game's sprint bit is absent.
     ++m[160]; // new glide, no inherited scale
     m[89]=4;m[248]=64;consumer[1]=0;Route(row);
-    inputs[0x3b0/8]=0;menu::boostHeld=true;
+    inputs[0x3b8/8]=0;menu::boostHeld=true;
     vel[0]=12;vel[2]=0;vel[1]=-8;
     glide=[](void** r,void*){
         auto v=static_cast<float*>(r[0x158/8]);
@@ -1123,7 +1210,7 @@ int main(){
         clock+=16000000;
         Glide(row,nullptr);
         assert(std::abs(vel[0]-120)<.01f);
-        if(i==0){assert(vel[1]==-4.f);localEntity=0;ownerOf=nullptr;}
+        if(i==0)assert(vel[1]==-4.f);
         if(i==200)vel[0]=12; // lost multiplier on incoming velocity
 
     }
@@ -1149,6 +1236,7 @@ int main(){
     assert(vel[0]==20); // a stop discarded the previous cruise speed
     menu::inp::KeyChord shift{};shift.shift=true;
     assert(menu::ChordScore(shift,3)>=0 && menu::ChordScore(shift,2)<0);
+    localEntity=0;ownerOf=nullptr;
     menu::boostHeld=false;m[89]=0;Route(row);
     float damage[4]={0,0,20,1};
     row[3]=m;
@@ -1247,7 +1335,18 @@ int main(){
             prior=v;
         }
     }
-    static_assert(menu::RowCount==19);
+    static_assert(menu::RowCount==21);
+    {
+        Settings cfg;
+        assert(cfg[12] && cfg[2] && UpdraftLimit(cfg.Pack())==0);
+        cfg[2]=false;assert(!(cfg.Pack()&4));
+        bridgeData[102]=15;bridgeData[103]=1;
+        assert(link.Field(70,cfg.updraftLimit,1,15) && cfg.updraftLimit==15);
+        assert(link.Field(71,cfg[12]) && !cfg[12]);
+        assert(menu::ValueText(menu::LimitRow,cfg)=="15");
+        assert(menu::SettingName(12)=="Landing circle");
+        assert(UpdraftLimit(cfg.Pack())==15 && (cfg.Pack()&4));
+    }
     {
         int64_t box[]={0,0,0,10240,2560,10240},pos[]={100,2560,100};
         assert(AboveWorld(pos,box));

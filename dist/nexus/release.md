@@ -1,8 +1,12 @@
-Glide as far as you like, jump again in midair and bank into tighter turns. Tune your speed, pull off aerial tricks and choose how you land. Works standalone or with Kiln.
+Air Time 1.0.3 adds experimental Windows dedicated server support for repeat Updrafts, level flight and sprint boost. Each glider now uses its own Sprint input. Thanks to TheCultofCon for reporting the multiplayer problems.
 
-Download **Air-Time-1.0.0.zip** and close the game.
+Turn off Unlimited updrafts to choose 1–15 uses per glide. You can also hide the blue landing circle and still target a landing. Both options are in Advanced and Kiln.
 
-* **Standalone** — Copy dbgcore.dll and the greeneye folder beside enshrouded.exe.
-* **Kiln** — Import the intact ZIP using Add Mod. Keep the Greeneye runtime and Air Time enabled. The optional companion adds grouped settings and hero landing effects.
+Players and in-game hosts use Air-Time-1.0.3.zip. Dedicated server admins also need Air-Time-Server-1.0.3.zip. Match flight settings manually. Tested with one guest. Stock servers can override movement and fall protection.
 
-Equip a glider and press Alt+F6 or RB + D-pad Right for settings. F6 or RB + D-pad Left pauses and resumes Air Time. See the [guide](https://github.com/Greeneye0/air-time-enshrouded#readme) for controls and multiplayer limitations.
+### Installation
+
+* **Kiln** — Import the intact client ZIP with Add Mod. Keep Greeneye enabled. The companion adds Kiln settings and Hero landing effects.
+* **Windows standalone** — Close the game and copy dbgcore.dll and greeneye beside enshrouded.exe. Keep your INI.
+* **Linux and Steam Deck** — Follow LINUX.txt in the client ZIP for Proton.
+* **Windows dedicated server** — Stop the server and copy dbgcore.dll and greeneye from the server ZIP beside enshrouded_server.exe. [Server setup and settings](https://github.com/Greeneye0/air-time-enshrouded/blob/v1.0.3/SERVER.md).

@@ -1,0 +1,5 @@
+Air Time 1.0.3 adds experimental Windows dedicated server support for repeat Updrafts, level flight and sprint boost. Each glider now uses its own Sprint input. Thanks to TheCultofCon for reporting the multiplayer problems.
+
+Turn off Unlimited updrafts to choose 1–15 uses per glide. You can also hide the blue landing circle and still target a landing. Both options are in Advanced and Kiln.
+
+Players and in-game hosts use Air-Time-1.0.3.zip. Dedicated server admins also need Air-Time-Server-1.0.3.zip. Match flight settings manually. Tested with one guest. Stock servers can override movement and fall protection.

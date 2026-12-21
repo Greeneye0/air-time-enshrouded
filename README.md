@@ -1,4 +1,4 @@
-# Air Time 1.0.2
+# Air Time 1.0.3
 
 Unlimited gliding and double jumps, tighter turns, aerial tricks and a choice of landings for Enshrouded. [Download Air Time](https://github.com/Greeneye0/air-time-enshrouded/releases/latest).
 
@@ -12,18 +12,26 @@ Kiln can distinguish flight shortcuts from map-only actions when both companions
 
 **Fast travel while gliding** — Off by default under Advanced. Choose a normal fast travel destination on the map. The map closes and your character hovers during the spell. Other travel restrictions and host rules still apply.
 
+**Updraft limit** — Turn off Unlimited updrafts and choose 1–15 uses per glide under Advanced. One keeps the normal limit. Guided climbs draw from the same supply. You still need the Updraft skill.
+
+**Landing circle** — Turn this off under Advanced to hide the blue ground marker. You can still pin a spot and start a guided dive. In Kiln, look under Display and Sound.
+
 **Guided dive (experimental)** — Look down while gliding. The native pickaxe highlight follows eligible voxel surfaces up to 500 m away. Hold left-click to pin the spot and keep flying manually. Release to aim again. To commit, press GlideBoost (Shift by default) while still holding left-click. If already sprinting, release Shift and press it again. Once committed, release both buttons. A HUD notice appears during the run. Press any key or steer with the stick to take control immediately. A direction held at commitment is ignored until you release and press it again or change direction. You can also click again to cancel, use Updraft to climb out, or close the glider normally.
 
-Guidance banks with the equipped glider and your Tight Turns setting, accounts for sideways drift, and waits until the wing is nearly vertical before sprinting. With Unlimited updrafts enabled it can use the native skill automatically to clear a low turn or set up a second approach. It estimates the lift from Updraft Power and checks actual height before diving. For a close target inside the turn radius, the glider can fly past the mark and circle back. Close targets and targets behind the wing stay selectable down to 1.5 m below you. Very low approaches may still run out of room. It keeps the pinned spot through automatic climbs. A manual Updraft cancels guidance. Normal skill and resource requirements apply. Each approach allows up to six automatic attempts.
+Guidance banks with the equipped glider and your Tight Turns setting, accounts for sideways drift, and waits until the wing is nearly vertical before sprinting. With repeat updrafts available it can use the native skill automatically to clear a low turn or set up a second approach. It estimates the lift from Updraft Power and checks actual height before diving. For a close target inside the turn radius, the glider can fly past the mark and circle back. Close targets and targets behind the wing stay selectable down to 1.5 m below you. Very low approaches may still run out of room. It keeps the pinned spot through automatic climbs. A manual Updraft cancels guidance. Normal skill and resource requirements apply. Each approach allows up to six automatic attempts.
 
 The guided dive uses the existing hero landing setting. The native highlight uses an 8 m radius to match the hero landing area. Terrain must be loaded before a spot can be marked. The terrain query ignores props, creatures and buildings. Normal collisions and your existing hero landing and fall damage settings still apply. Hotbar selection stays available. Left-click item use is blocked while gliding with targeting active. The modifier follows GlideBoost in standalone and Kiln. If the native cursor is unavailable, targeting stays off.
 
-Experimental Enshrouded client mod for Greeneye Loader API 2. Intended for solo play and locally hosted worlds. The host simulates player movement, so effects can extend to guests. Remote servers may correct movement. No dedicated server build.
+## Installation
 
-## One ZIP, two installation methods
+**Solo and player-hosted co-op** — Download **Air-Time-1.0.3.zip** for every player, including the host. Close the game before updating. Keep your INI and custom bindings.
+
+**Dedicated multiplayer** — Players use the same client ZIP. The administrator also needs **Air-Time-Server-1.0.3.zip** on the server for repeat Updrafts, level flight and boost.
 
 * Standalone — copy dbgcore.dll and the greeneye folder from the ZIP into the game folder so greeneye/air-time/mod.json sits beside air-time.dll.
 * Kiln — install the Greeneye runtime in Kiln, import the same ZIP intact and enable both Air Time entries in your client profile. Settings and Keys connect during play. The companion is optional and provides Hero landing visuals and enemy reactions. With it off, the native menu and INI still work.
+
+* Linux and Steam Deck (Proton) — Follow LINUX.txt in the client ZIP for the loader and Steam launch options.
 
 Restart the game after installation. Air Time checks the game’s code and component layouts at startup. If a patch changes a required movement hook, Air Time skips activation. Optional features with failed checks stay off. The Greeneye Loader log lists the failed checks. Keep your settings and check for an updated build.
 
@@ -31,7 +39,7 @@ Restart the game after installation. Air Time checks the game’s code and compo
 
 Alt+F6 opens seven common controls. Hover a setting or select it with the controller to see its explanation and assigned controls in the right panel. Unbound actions are hidden. The landing previews switch between the hero pose, upright stop and normal roll as you change the two options. Expand **Advanced** for descent, air currents, tight turns, the Forward input check, hold timing, landing styles, knockback and voice lines. Existing values and bindings are preserved. The menu, approach notices and speech follow the game text language. An optional Language key under [Menu] in the INI accepts auto, en, fr, it, de, es, ja, ko, pl, pt, ru, zh-hans, zh-hant, tr, uk or th.
 
-Kiln groups the same 19 settings under General, Jump and updraft, Flight, Landings, and Display and sound. Select a row to read its English description and compare your value with the default. Use Keys to rebind actions. Both menus save to the same Air Time INI. The in-game menu works independently of Kiln.
+Kiln groups the same 21 settings under General, Jump and updraft, Flight, Landings, and Display and sound. Select a row to read its English description and compare your value with the default. Use Keys to rebind actions. Both menus save to the same Air Time INI. The in-game menu works independently of Kiln.
 
 Guided approaches forecast 1.5 seconds of travel in 50 ms steps, including pitch, turn rate and dive speed. They check the expected route and alternate turns against terrain and solid objects visible to the game’s physics query. If all three routes are obstructed, steering returns to you. Thin objects and structures missing from collision queries can still interrupt flight.
 
@@ -91,12 +99,30 @@ Hero landing starts enabled. Toggle it in Alt+F6 or Kiln. Sprint into any glide 
 
 Settings persist in greeneye/air-time/air-time.ini. With the game closed, edit OpenMenu, GlideBoost, GlideBrake, Aerobatics or Toggle under [Keys] to rebind. F6 toggles Air Time. Alt+F6 opens settings. GlideSpeedTenths under [AirTime] uses 10 for normal and 100 for 10x. UpdraftPowerTenths keeps its original units for compatibility. Values from 10 to 500 round to the nearest multiple of 10. Kiln key overrides apply while the companion is connected. Sprint, Jump and Glider follow the game's bindings.
 
-Tested in a locally hosted world with keyboard controls. Controller operation and remote servers are unverified. The local boost key can affect gliding guests on a hosted world.
+## Dedicated servers (experimental)
 
+1. Stop the Windows server and back up the world and existing INI. Every player installs the matching client ZIP on their PC. A player hosting from the game uses only the client ZIP.
+2. Extract the server ZIP beside `enshrouded_server.exe`. Check for `dbgcore.dll` and `greeneye/air-time/` containing `mod.json` and `air-time.dll`. Keep a newer compatible Greeneye loader if installed. The server runs standalone without Kiln controls.
+3. Start the server once. Check `greeneye/loader.log` for “Dedicated server ready”. Stop it before editing `greeneye/air-time/air-time.ini`. Restart after changes.
+4. Match the flight settings on each PC. The server applies one set of rules to everyone. Settings do not sync automatically. Use the game's Sprint binding.
 
+For level flight, 3.2× boost, 10× lift and unlimited Updrafts, set these example values under `[AirTime]` on both sides.
+
+```ini
+GlideDescent=0
+GlideSpeedTenths=32
+UpdraftPowerTenths=100
+Updrafts=1
+AirCurrents=0
+UnlimitedStamina=1
+```
+
+For three Updrafts per glide use `Updrafts=0` and `UpdraftLimit=3`. Match DoubleJumps, NoFallDamage and GlideHoldMs too. Updraft still requires the skill. Test near the ground first. A stock server can override flight and fall protection even when your client shows them as enabled.
+
+Tested on a local Windows dedicated server with one guest. Simultaneous players, mixed installations and Linux servers remain unverified. To uninstall, stop the server and move the air-time folder outside greeneye. Keep the loader if other mods use it.
 
 ## Building from source
 
 Run `test.bat` and `build.bat` with Visual Studio 2022 Build Tools, the x64 C++ tools and Windows SDK installed. The standalone DLL and manifest appear in `bin/loader`. Use them with Greeneye Loader. No Kiln SDK is needed for this build.
 
-For the optional companion, run `./kiln/build.ps1 -Kiln <path-to-installed-kiln>` with the .NET 10 SDK installed. Run `python package.py <previous-universal-zip>` using a trusted Greeneye release such as Radiance 1.2.3 for the loader and its two support files. Run `./verify.ps1 -ctl <path-to-kilnctl.exe>` to test a separate profile. The optional cross-mod test takes the map mod's MapControls.cs path via `./kiln/TestScreen.ps1 -MapControls <path>`.
+Run `build-server.bat` for the standalone server DLL in `build/dedicated`. For the optional companion, run `./kiln/build.ps1 -Kiln <path-to-installed-kiln>` with the .NET 10 SDK installed. Run `python package.py <previous-universal-zip>` using a trusted Greeneye release such as Radiance 1.2.3 for the loader and its two support files. Run `./verify.ps1 -ctl <path-to-kilnctl.exe>` to test a separate profile. The optional cross-mod test takes the map mod's MapControls.cs path via `./kiln/TestScreen.ps1 -MapControls <path>`.

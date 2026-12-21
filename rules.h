@@ -48,14 +48,17 @@ struct StraightFlight {
         vx=x*speed;vz=z*speed;return true;
     }
 };
+// Bits 25..28 sit between lift power and landing flags. Zero means unlimited.
+inline unsigned UpdraftLimit(unsigned opts){return (opts>>25)&15u;}
 struct Settings {
-    static constexpr int switches=12;
-    std::array<bool,switches> flags{true,true,true,false,false,true,true,false,true,false,false,false};
-    int speed=10, power=10, brake=100, knockback=5, sink=100, holdMs=250, heightHalfSeconds=20;
+    static constexpr int switches=13;
+    std::array<bool,switches> flags{true,true,true,false,false,true,true,false,true,false,false,false,true};
+    int updraftLimit=1, speed=10, power=10, brake=100, knockback=5, sink=100, holdMs=250, heightHalfSeconds=20;
     bool& operator[](int i){return flags[i];}
     bool operator==(const Settings&) const = default;
     unsigned Pack() const {
-        return (flags[0] ? 1 | flags[1]*2 | flags[2]*4 | flags[3]*8 | flags[4]*16 | flags[5]*32 | (flags[6]?0x20000000u:0u) | (flags[7]?deliberateForward:0u) : 0) |
+        unsigned limit=flags[2]?0u:unsigned(std::clamp(updraftLimit,1,15));
+        return (flags[0] ? 1 | flags[1]*2 | (limit!=1?4u:0u) | (limit<<25) | flags[3]*8 | flags[4]*16 | flags[5]*32 | (flags[6]?0x20000000u:0u) | (flags[7]?deliberateForward:0u) : 0) |
             (flags[0]?std::clamp(speed,10,100):10)<<8 | (flags[0] ? (WholePower(power)-10)<<16 : 0);
     }
 };

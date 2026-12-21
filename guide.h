@@ -321,7 +321,7 @@ void Preview(void* system,void* scene=nullptr){
     }
     ReleaseSRWLockExclusive(&mutex);
 }
-bool Tick(void* motion,const void* pose,Point velocity,bool& plunge,bool& climbing,int64_t tick){
+bool Tick(void* motion,const void* pose,Point velocity,bool& plunge,bool& climbing,int64_t tick,bool depleted=false){
     if(!ray)return false;
     auto now=CameraMillis();
     wingUntil=now+240;
@@ -350,7 +350,7 @@ bool Tick(void* motion,const void* pose,Point velocity,bool& plunge,bool& climbi
             if(!same && NeedRunIn(r,error,b.pitch,yaw) && p.y-target.y>22.f)
                 recovery.leaving=true;
             auto opts=options.load();
-            if(!finish && (opts&4)){
+            if(!finish && (opts&4) && !(UpdraftLimit(opts) && depleted)){
                 float power=float((opts>>16)&511)*.1f;
                 climbing=recovery.Update(b,target,yaw,power,tick);
                 if(climbing && r<15.f && b.pitch<.65f)recovery.leaving=true;

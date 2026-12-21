@@ -65,7 +65,7 @@ For standalone removal, delete only hdworld.pak and hdzones.bin from that folder
 
 KILN
 1. Close the game. In Kiln, select your profile and choose Add Mod.
-2. Select this ZIP without extracting it. This is the only download you need.
+2. Select this ZIP without extracting it.
 3. Keep the Greeneye entry enabled. It runs the mod.
    Enable the Kiln companion for "{control['name']}" to use in-game Kiln controls.
    For the original controls, turn off only that settings entry.
@@ -90,6 +90,8 @@ Standalone: Close the game. Copy dbgcore.dll and the greeneye folder beside ensh
 Linux and Steam Deck users should follow LINUX.txt for the loader.
 See Standalone-reference.txt for gameplay and configuration details.
 """
+            if mid == 'air-time':
+                guide += f"\nDedicated server admins also need Air-Time-Server-{version}.zip on the server. Match flight settings manually. See Standalone-reference.txt for setup.\n"
             if mid == 'hollow-halls-progression':
                 guide += "To customize settings, copy hollow-halls-progression.ini.example to hollow-halls-progression.ini only if you have no existing INI.\n"
             if mod['side']=='both' and mid!='town-portal':

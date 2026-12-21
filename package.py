@@ -36,4 +36,24 @@ for edition,folder,prefix,names in [
     print(path)
 
 
-print(combine(base,path,out))
+client=combine(base,path,out)
+print(client)
+server=out/f'Air-Time-Server-{version}.zip'
+prefix='greeneye/air-time/'
+with ZipFile(client) as source:
+    manifest=json.loads(source.read(prefix+'mod.json'))
+    assert manifest['side']=='client' and manifest['kilnSharedFunctions']=='engine'
+    manifest.update(side='server',description='Experimental dedicated server flight rules for Air Time. Match client and server settings.')
+    dll=root/'build/dedicated/air-time.dll'
+    if dll.read_bytes()==source.read(prefix+'air-time.dll'):
+        raise ValueError('Server build is identical to the client')
+    with ZipFile(server,'w',ZIP_DEFLATED) as z:
+        z.writestr('dbgcore.dll',source.read('dbgcore.dll'))
+        z.writestr(prefix+'mod.json',json.dumps(manifest,indent=2))
+        z.write(dll,prefix+'air-time.dll')
+        z.write(root/'SERVER.md','README.txt')
+        z.write(root/'LICENSE','LICENSE')
+with ZipFile(server) as z:
+    assert z.testzip() is None and json.loads(z.read(prefix+'mod.json'))==manifest
+    assert z.read(prefix+'air-time.dll')==dll.read_bytes()
+print(server)

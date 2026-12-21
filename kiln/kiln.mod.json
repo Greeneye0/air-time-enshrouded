@@ -4,7 +4,7 @@
   "author": "GreeneyeDS",
   "side": "client",
   "apiVersion": "0.2",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "entryAssembly": "AirTimeControls.dll",
   "description": "Customize gliding, jumps, and landings. Enable Hero landing effects in Kiln.",
   "dependencies": { "kiln": ">=0.2.0-dev.33.7" },

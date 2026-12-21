@@ -48,6 +48,7 @@ template <class T> bool Peek(const void* base, size_t offset, T& out) {
 
 Settings g_settings;
 std::atomic<unsigned> options{g_settings.Pack()};
+std::atomic<bool> landingCircle{true};
 std::atomic<bool> glideTravel{false};
 std::atomic<bool> airCurrents{false};
 std::atomic<int> heightHalfSeconds{20};
@@ -57,11 +58,13 @@ std::atomic<int> brakePercent{g_settings.brake};
 std::atomic<bool> g_off{false},g_keysChanged{false};
 SRWLOCK g_settingsLock=SRWLOCK_INIT;
 constexpr auto section=L"AirTime";
-const wchar_t* keysIni[]={L"Enabled",L"DoubleJumps",L"Updrafts",L"UnlimitedStamina",L"NoFallDamage",L"HeroLanding",L"StopOnLanding",L"RequireDeliberateForward",L"VoiceLines",L"AirCurrents",L"GlideTravel",L"HideGlideHotbar"};
+const wchar_t* keysIni[]={L"Enabled",L"DoubleJumps",L"Updrafts",L"UnlimitedStamina",L"NoFallDamage",L"HeroLanding",L"StopOnLanding",L"RequireDeliberateForward",L"VoiceLines",L"AirCurrents",L"GlideTravel",L"HideGlideHotbar",L"LandingCircle"};
 static_assert(std::size(keysIni)==Settings::switches);
 void SaveSettings(Settings s){
     g_settings=s;
     options.store(s.Pack());
+    landingCircle=s[12];
+    WritePrivateProfileStringW(section,L"UpdraftLimit",std::to_wstring(s.updraftLimit).c_str(),g_ini.c_str());
     brakePercent.store(s.brake);
     sinkPercent.store(s.sink);
     airCurrents=s[9];glideTravel=s[10];
@@ -79,6 +82,8 @@ void SaveSettings(Settings s){
 void LoadSettings(){
     Settings s;
     for(int i=0;i<Settings::switches;++i)s[i]=GetPrivateProfileIntW(section,keysIni[i],s[i],g_ini.c_str())!=0;
+    s.updraftLimit=std::clamp(int(GetPrivateProfileIntW(section,L"UpdraftLimit",1,g_ini.c_str())),1,15);
+    landingCircle=s[12];
     s.heightHalfSeconds=std::clamp(int(GetPrivateProfileIntW(section,L"HeightWarningHalfSeconds",20,g_ini.c_str())),5,60);
     s.holdMs=std::clamp(int(GetPrivateProfileIntW(section,L"GlideHoldMs",250,g_ini.c_str())),100,1000);
     s.sink=std::clamp(int(GetPrivateProfileIntW(section,L"GlideDescent",100,g_ini.c_str())),0,200);
@@ -209,7 +214,8 @@ template<Iterator* next>bool ApplyImpulse(void* sys,void** row,size_t n){
     if(!lease || !ok || n!=0x80 || !(options.load()&4) || !row[1] || !row[3] || !row[10] ||
        readAt<uint8_t>(row[3],89)!=4 || readAt<uint32_t>(row[1],0)!=updraftSequence)return ok;
     auto local=localEntity.load();
-    if(!local || Entity(sys)!=local)return ok;
+    auto owner=Entity(sys);
+    if(!owner || (owner!=local && !GuestWing(owner,row[3])))return ok;
     if(!DiveRequested(row[3]))return ok;
     auto trigger=readAt<int64_t>(row[1],8);
     auto duration=readAt<int64_t>(row[1],0x188); // playbackContext.sequenceLength
@@ -277,10 +283,13 @@ void Update(void** row,uint32_t owner=0){
     }
 #endif
     if(m[89]==2 && m[341]>=250 && (o&2))motionWrite(row+0x238/8)[341]=2;
-    if(Updraft(o,m[89],m[248])){
-        if(guide::locked && !route.automatic && localEntity.load() && Entity(row[0])==localEntity.load())guide::Cancel();
+#ifdef AIR_DEDICATED_TRACE
+    if(route.accepted || route.repeat || route.recover)
+        Log("Player %u Updraft accepted=%d repeat=%d recover=%d spent=%d",owner,route.accepted,route.repeat,route.recover,route.exhausted);
+#endif
+    if(route.accepted && guide::locked && !route.automatic && localEntity.load() && Entity(row[0])==localEntity.load())guide::Cancel();
+    if(route.rearm || (!route.input && !UpdraftLimit(o) && Updraft(o,m[89],m[248])))
         motionWrite(row+0x238/8)[248]&=0xbf;
-    }
     if(!lookup || !Refill(o,m[89],m[341]))return;
     auto reg=row[0x430/8];
     TopUp(row+0x358/8,reg,0x04b6aa8b,0xf443c410); // Stamina
@@ -404,8 +413,10 @@ extern "C" bool AirTimeDiveInput(void* actor,uint8_t state,void* system,void** m
     const auto opts=options.load();
     if(!lease || !gliding || state!=37 || !(opts&1))return gliding;
     auto local=localEntity.load();
-    if(!local || !motion || !*motion || Entity(system)!=local)return gliding;
-    if(guide::Controls(*motion,control,input)){
+    const auto owner=Entity(system);
+    const bool mine=local && owner==local;
+    if(!motion || !*motion || (!mine && !GuestWing(owner,*motion)))return gliding;
+    if(mine && guide::Controls(*motion,control,input)){
         if(!readAt<uint8_t>(*motion,0xe0))motionWrite(motion)[0xe0]=1;
         return gliding;
     }
@@ -426,7 +437,13 @@ extern "C" bool AirTimeDiveInput(void* actor,uint8_t state,void* system,void** m
         ReleaseSRWLockShared(&gestureLock);
     }
     if(pullUp){
-        pullUpUntil=CameraMillis()+65;
+        const auto until=CameraMillis()+65;
+        if(mine)pullUpUntil=until;
+        else{
+            AcquireSRWLockExclusive(&gestureLock);
+            for(auto& g:gestures)if(g.motion==*motion && g.owner==owner){g.pullUntil=until;break;}
+            ReleaseSRWLockExclusive(&gestureLock);
+        }
         constexpr float climb=-1.f;
         memcpy(static_cast<Bytes>(control)+0x194,&climb,4);
     }
@@ -462,15 +479,19 @@ extern "C" const SteeringView* AirTimeSteering(uint32_t id,void* registry,void* 
     auto original=steeringLookup(id,registry);
     if(!lease || !original || !input || !(options.load()&1))return original;
     const auto local=localEntity.load();
-    if(!local || Entity(system)!=local)return original;
+    const auto owner=Entity(system);
+    const bool mine=local && owner==local;
+    ULONGLONG until=mine?pullUpUntil.load():0;
+    if(!mine && !GuestWing(owner,nullptr,&until))return original;
     float back=readAt<float>(input,0x2c4);
-    guide::Rates(original->yaw,original->pitch);
-    float gain=TurnMultiplier(back,guide::locked || menu::brakeHeld.load(),brakePercent.load());
-    bool rising=control && (options.load()&4) && CameraMillis()<pullUpUntil &&
+    if(mine)guide::Rates(original->yaw,original->pitch);
+    const bool guiding=mine && guide::locked;
+    float gain=TurnMultiplier(back,guiding || (mine && menu::brakeHeld.load()),brakePercent.load());
+    bool rising=control && (options.load()&4) && CameraMillis()<until &&
                 readAt<float>(control,0x194)<=-.99f;
     // Yaw controls both the input response and the native wind-induced
     // rotation. Keep pitch and bank live, releasing yaw on the first steer.
-    bool holdYaw=control && !airCurrents && !guide::locked &&
+    bool holdYaw=control && !airCurrents && !guiding &&
         std::abs(readAt<float>(input,0x2c0))<.05f;
     if(gain==1.f && !rising && !holdYaw)return original;
     // One short-lived view per worker. Never modify the shared item.
@@ -486,14 +507,21 @@ void Glide(void** row,void* arg){
     greeneye::Lease lease;
     auto m=static_cast<Bytes>(row[0xf8/8]);
     if(!lease || !m || m[89]!=4 || !row[0x158/8] || !row[0x50/8])return glide(row,arg);
-    const bool sprint=menu::boostHeld.load() || (readAt<uint64_t>(row[0x50/8],0x3b0)&(1ull<<53))!=0;
     const auto local=localEntity.load();
-    const bool mine=local && Entity(row[0])==local;
+    const auto owner=Entity(row[0]);
+    const bool mine=local && owner==local;
+    const bool player=mine || GuestWing(owner,m);
+    // Physical shortcuts belong to this PC. A guest supplies Sprint
+    // through the game's own input row, never the host's keyboard or pad.
+    const auto& layout=air_layout::R;
+    const bool nativeSprint=layout.sprintMask && row[0x50/8] &&
+        (readAt<uint64_t>(row[0x50/8],layout.digitalInput)&layout.sprintMask)!=0;
+    const bool sprint=(mine && menu::boostHeld.load()) || nativeSprint;
     const auto flight=readAt<int64_t>(m,160);
     int64_t tick=0;
     const auto now=(mine && (options.load()&1)) || (options.load()&4) ? *simulationTime(row[0],&tick) : 0;
     bool plunge=false,climbing=false;
-    bool guiding=mine && (options.load()&1) && row[4] && guide::Tick(m,row[4],readAt<guide::Point>(row[0x158/8],0),plunge,climbing,now);
+    bool guiding=mine && (options.load()&1) && row[4] && guide::Tick(m,row[4],readAt<guide::Point>(row[0x158/8],0),plunge,climbing,now,(m[248]&64)!=0);
     if(guiding || (sprint && (options.load()&1) && mine))
         sprintSample.store(GetTickCount64());
     // Arm before the native glide can fold the wing or request a roll,
@@ -516,13 +544,13 @@ void Glide(void** row,void* arg){
     const unsigned opts=options.load();
 
     int forward=-1;
-    if(mine && (opts&1)){
+    if(player && (opts&1)){
         float axis=readAt<float>(row[0x50/8],0x2c4);
         forward=guiding?!climbing:axis>.24f;
         // Track raw release even while the native pitch gate is closed.
     }
     if(opts&4){
-        lift=Lift(m,now,&lifting,forward,&arc);
+        lift=Lift(m,now,&lifting,forward,&arc,guiding);
         if(lift>0 && row[4])lift=BoundedLift(lift,readAt<int64_t>(row[4],8)/units);
     }
     // A world streaming stall can suspend position updates even when the
@@ -625,7 +653,7 @@ void Glide(void** row,void* arg){
     }
     // Native Updraft supplies its rise separately from wing velocity.
     // Discard dive speed during the boost, retaining normal glide sink.
-    if(mine && arc && readAt<float>(row[0x158/8],4)<-4.f)
+    if(player && arc && readAt<float>(row[0x158/8],4)<-4.f)
         reinterpret_cast<float*>(velocityWrite(row+0x158/8))[1]=-4.f;
     auto native=static_cast<float*>(row[0x158/8]);
     if(cruising){
@@ -641,7 +669,7 @@ void Glide(void** row,void* arg){
     scale(speed,descent);
     float delta=0;
     const int sink=sinkPercent.load();
-    if(sink!=100 && mine && (opts&1) && !guiding && !lifting && !lift && travel==1 &&
+    if(sink!=100 && player && (opts&1) && !guiding && !lifting && !lift && travel==1 &&
        shallow){
         // Back is a pull-up, including diagonal turns. At zero descent
         // retain altitude hold once the wing has recovered from a dive.
@@ -674,22 +702,22 @@ void Glide(void** row,void* arg){
             v[2]*=travel;
         }
     }
-    if(row[4] && mine){
+    if(row[4] && player){
         auto v=static_cast<float*>(row[0x158/8]);
         bool diveLoop=false;
         if(opts&1){
             bool dive=v[1]<-10.f*speed;
             float pace=(speed>1 || dive)?std::hypot(v[0],v[1],v[2]):0.f;
             auto wing=guide::ReadWing(row[4]);
-            auto move=tricks::Update(now,readAt<float>(row[0x50/8],0x2c0),guiding || arc || !tricks::drawWing || !submitPose,pace,dive,
-                {v[0],v[1],v[2]}, {wing.hx,0,wing.hz},speed==1.f);
+            auto move=mine?tricks::Update(now,readAt<float>(row[0x50/8],0x2c0),guiding || arc || !tricks::drawWing || !submitPose,pace,dive,
+                {v[0],v[1],v[2]}, {wing.hx,0,wing.hz},speed==1.f):tricks::Move{};
             diveLoop=move.active && move.diving;
             // Track each prediction row independently. Leave vertical speed
             // and pitch to the game and the descent slider.
             static std::array<StraightFlight,std::size(flights)> courses{};
             static std::array<int64_t,std::size(flights)> courseTimes{};
             float vx=v[0],vz=v[2];
-            bool steady=menu::flightHud && !glide_travel::Casting() && !airCurrents && !guiding && !move.active && !lifting && !arc &&
+            bool steady=(!mine || (menu::flightHud && !glide_travel::Casting())) && !airCurrents && !guiding && !move.active && !lifting && !arc &&
                 shallow && std::abs(readAt<float>(row[0x50/8],0x2c0))<.05f &&
                 std::abs(readAt<float>(row[0x50/8],0x2c4))<.05f;
             bool correct=false;
@@ -721,14 +749,22 @@ void Glide(void** row,void* arg){
                 v[0]=after.x;v[1]=after.y;v[2]=after.z;
             }
         }
-        TrackGlider(row[4],v,speed,diveLoop);
+#ifdef AIR_DEDICATED_TRACE
+        static std::atomic<ULONGLONG> nextSample{0};
+        auto sample=GetTickCount64();
+        if(sample>=nextSample || old.horizontal!=speed){
+            nextSample=sample+500;
+            Log("Player %u sprint=%d scale=%.1f speed=%.2f vertical=%.2f altitude=%.2f",owner,sprint,speed,std::hypot(v[0],v[2]),v[1],readAt<int64_t>(row[4],8)/units);
+        }
+#endif
+        if(mine)TrackGlider(row[4],v,speed,diveLoop);
     }
 #ifdef AIR_TEST
     static thread_local unsigned samples=0;
     if(old.horizontal!=speed || samples++%6==0){
         auto v=static_cast<float*>(row[0x158/8]);
         int64_t t=0;
-        Log("airtrace %p %lld %d%d%d %.1f %.1f %.1f %.1f %.1f %.2f %.2f %.2f",m,*simulationTime(row[0],&t)/1000000,int(menu::boostHeld.load()),int((readAt<uint64_t>(row[0x50/8],0x3b0)>>53)&1),int(GetAsyncKeyState(VK_SHIFT)<0),speed,vin,v[0],v[1],v[2],readAt<int64_t>(row[4],0)/4294967296.,readAt<int64_t>(row[4],8)/4294967296.,readAt<int64_t>(row[4],16)/4294967296.);
+        Log("airtrace %p %lld %d%d%d %.1f %.1f %.1f %.1f %.1f %.2f %.2f %.2f",m,*simulationTime(row[0],&t)/1000000,int(menu::boostHeld.load()),int(nativeSprint),int(GetAsyncKeyState(VK_SHIFT)<0),speed,vin,v[0],v[1],v[2],readAt<int64_t>(row[4],0)/4294967296.,readAt<int64_t>(row[4],8)/4294967296.,readAt<int64_t>(row[4],16)/4294967296.);
     }
 #endif
 }
@@ -865,8 +901,10 @@ bool Install(const GreeneyeHost* h){
     air_layout::Resolve(table);
     table.Report();
     const auto& L=air_layout::R;
+    Log("Sprint mask %llx at PlayerInput +%zx",L.sprintMask,L.digitalInput);
     if(!table.On("core"))return false;
     ownerOf=OwnerFn(L.ownerOf);
+#ifndef AIR_DEDICATED
     if(table.On("target")){
         guide::ray=reinterpret_cast<guide::Ray>(L.ray);
         guide::objectRay=reinterpret_cast<guide::PhysicsRay>(L.objectRay);
@@ -884,6 +922,7 @@ bool Install(const GreeneyeHost* h){
     if(table.On("pose")){
         submitPose=PoseFn(h->redirectCall(L.submitPose,(void*)&PoseEntry));
     }
+#endif
     if(table.On("turn"))
         steeringLookup=SteeringLookup(h->redirectCall(L.steeringLookup,(void*)&SteeringEntry));
     if(table.On("dive"))
@@ -940,6 +979,7 @@ bool Install(const GreeneyeHost* h){
     jump=JumpFn(h->redirectCall(L.jump,(void*)&Jump));
     glide=Mover(h->redirectCall(L.glide,(void*)&Glide));
     finishMovement=Mover(h->redirectCall(L.finishMovement,(void*)&FinishMovement));
+#ifndef AIR_DEDICATED
     if(table.On("tips")){
         menu::divider=menu::DividerFn(L.divider);
         menu::cancelTip=menu::ActionTip(h->redirectCall(L.cancelTip,(void*)&menu::GlideTip));
@@ -952,22 +992,33 @@ bool Install(const GreeneyeHost* h){
     Log("Height warning %s",zoneTick?"ready":"unavailable");
     if(table.On("travel") && first && more)glide_travel::Install(h,L);
     Log("Glide travel %s",glide_travel::ready?"ready":"unavailable");
+#endif
     return startSkill && rollA && rollB && finishMovement && terminal && fallFirst && fallMore && canJump && jumpPressed && glidePressed && first && more && jump && glide;
 }
 }
 GREENEYE_MOD_START {
-    if(!greeneye::HostHasHooks(host)||host->side!=kGreeneyeClient||!host->modDir)return false;
+#ifdef AIR_DEDICATED
+    constexpr auto expectedSide=kGreeneyeServer;
+#else
+    constexpr auto expectedSide=kGreeneyeClient;
+#endif
+    if(!greeneye::HostHasHooks(host)||host->side!=expectedSide||!host->modDir)return false;
     greeneye::UseHost(host);
     if(!greeneye::ClaimProcess(L"AirTime",host))return false;
     kiln_controls::Storage(host->modDir,"air-time");
     kiln_controls::Import(L"air-time.ini");
     g_ini=kiln_controls::saves+L"air-time.ini";
     LoadSettings();
+#ifdef AIR_DEDICATED
+    if(!Install(host))return false;
+    Log("Dedicated server ready. Speed %d tenths, descent %d%%, lift %d tenths, repeat %d",g_settings.speed,g_settings.sink,g_settings.power,g_settings[2]);
+    return true;
+#else
     if(host->keep)if(auto saved=host->keep("air-time.reactions.1",sizeof(tricks::Reactions)))
         tricks::reactions=static_cast<tricks::Reactions*>(saved);
     Log("Air sounds %s, Master x Game %.3f",airburst::Init(host)?"ready":"unavailable",airburst::GameGain());
     if(host->keep){
-        retained=static_cast<FlightSnapshot*>(host->keep("air-time.flight.3",sizeof(FlightSnapshot)));
+        retained=static_cast<FlightSnapshot*>(host->keep("air-time.flight.4",sizeof(FlightSnapshot)));
         RestoreFlight();
     }
     if(!Install(host)){Log("Unsupported game build or unavailable hook");return false;}
@@ -977,6 +1028,7 @@ GREENEYE_MOD_START {
     if(!menu::Init(host))Log("Settings available via air-time.ini only");
     Log("Air Time active");
     return true;
+#endif
 }
 
 GREENEYE_MOD_HOT {

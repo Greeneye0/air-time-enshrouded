@@ -62,6 +62,15 @@ void Show(void* sys,int64_t time,Mark m){
     ReleaseSRWLockExclusive(&mutex);
 }
 #include "spray.h"
+// Called under mutex. Hiding the FX must not disable pinning.
+Mark CircleTarget(Mark m,bool visible){
+    if(!visible){
+        if(!pinned && !locked)shown=m;
+        return {};
+    }
+    if(!m.stamp)shown={};
+    return m;
+}
 uintptr_t CursorUpdate(void* sys,int64_t time,unsigned mask){
     greeneye::Lease lease;
     auto value=updateFx(sys,time,mask);
@@ -73,7 +82,7 @@ uintptr_t CursorUpdate(void* sys,int64_t time,unsigned mask){
         if(pinned || locked)m=goal;
         else if(preview.stamp && now>=preview.stamp && now-preview.stamp<=90)m=preview;
     }
-    if(!m.stamp)shown={};
+    m=CircleTarget(m,landingCircle.load());
     ReleaseSRWLockExclusive(&mutex);
     SprayFrame(sys,time);
     if(m.stamp || cursor->handle)Show(sys,time,m);

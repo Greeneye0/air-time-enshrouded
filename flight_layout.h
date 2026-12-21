@@ -10,6 +10,8 @@ struct Addresses {
     uint8_t* ray{};
     uint8_t* objectRay{};
     size_t clientHandle{};
+    size_t digitalInput{};
+    uint64_t sprintMask{};
 };
 inline Addresses R;
 
@@ -20,6 +22,12 @@ inline void Resolve(layout::Table& t){
     t.Declare("bar","bar");
     t.Declare("camera","camera");
     t.Declare("core","core");
+    t.Declare("nativeSprint","Replicated Sprint");
+    t.Requires("nativeSprint","core");
+    const auto bit=t.Enum("Sprint","nativeSprint","keen::ecs::PlayerInputType","Sprint");
+    R.digitalInput=t.Field("heldInput","nativeSprint","keen::ecs::PlayerInput","fromClient.digitalInput");
+    if(bit>0 && bit<64 && R.digitalInput && R.digitalInput<=0x5c8-8)
+        R.sprintMask=1ull<<bit;
     t.Declare("dive","dive");
     t.Declare("gear","gear");
     t.Declare("height","height");
@@ -44,9 +52,11 @@ inline void Resolve(layout::Table& t){
     t.Requires("travel","core");
     t.Requires("tricks","pose");
     t.Requires("turn","core");
+#ifndef AIR_DEDICATED
     R.clientHandle=t.Code("clientHandle","core",
         "44 39 BF ?? ?? ?? ?? 75 0C 4C 39 7C 24 58 75 05 C6 06 01",3,
         "48 8B 44 24 50 8B 48 04 89 8F ?? ?? ?? ?? 48 8B 8F A8 00 00 00",10,0x200,0x1000000);
+#endif
     // Reject changed component layouts before installing any writers.
     t.Check("DynamicLocomotion.size",t.Size("DynamicLocomotion.size","core","keen::ecs::DynamicLocomotion")==0x1c8,"component size changed");
     t.Check("Velocity.size",t.Size("Velocity.size","core","keen::ecs::Velocity")==0xc,"component size changed");
